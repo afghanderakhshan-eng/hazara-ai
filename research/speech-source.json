@@ -1,0 +1,9 @@
+{
+  "language": "haz",
+  "dataset": "Common Voice Scripted Speech 28.0 - Hazargi",
+  "license": "CC0-1.0",
+  "reported_archive_mb": 175.19,
+  "url": "https://mozilladatacollective.com/datasets?q=Hazargi+Corpus+for+Speech+Recognition",
+  "status": "metadata_only",
+  "purpose": "ASR and transcription research; verify actual archive and speaker-disjoint splits before training"
+}
