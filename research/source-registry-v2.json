@@ -1,0 +1,37 @@
+{
+  "checked": "2026-12-18",
+  "records": [
+    {
+      "id": "cv28-haz",
+      "url": "https://mozilladatacollective.com/datasets/cmxnvmivn00az07o0kjdd61d7",
+      "license": "CC0-1.0",
+      "clips": 8325,
+      "hours": 10.53,
+      "speakers": 9,
+      "sentences": 1361,
+      "reported_sentences": 29,
+      "purpose": "ASR",
+      "restrictions": [
+        "no speaker identification",
+        "no voice cloning or imitation",
+        "no rehosting or resharing"
+      ],
+      "status": "metadata_only_not_downloaded"
+    },
+    {
+      "id": "living-dictionary",
+      "url": "https://livingdictionaries.app/hazaragi",
+      "entries_reported_minimum": 9000,
+      "permission": "required before app reuse",
+      "status": "metadata_only_permission_not_obtained"
+    },
+    {
+      "id": "elkhani",
+      "url": "https://mozilladatacollective.com/datasets/cmmdtenxt0050mh0792d10knv",
+      "tokens": 513483,
+      "license": "CC-BY-NC-4.0",
+      "purpose": "monolingual research",
+      "status": "metadata_only_not_downloaded"
+    }
+  ]
+}
