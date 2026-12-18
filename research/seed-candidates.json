@@ -1,0 +1,65 @@
+[
+  {
+    "source": "تو کجا موری؟",
+    "target": "تو کجا می‌روی؟",
+    "reference": "HAZARA AI development conversation; candidate example, not independent evaluation",
+    "region": "نامشخص",
+    "license": "unknown",
+    "reviewed": false,
+    "reviewer": ""
+  },
+  {
+    "source": "مه ام قد تو میایم",
+    "target": "من هم همراه تو می‌آیم",
+    "reference": "HAZARA AI development conversation; candidate example, not independent evaluation",
+    "region": "نامشخص",
+    "license": "unknown",
+    "reviewed": false,
+    "reviewer": ""
+  },
+  {
+    "source": "مه فردا موروم",
+    "target": "من فردا می‌روم",
+    "reference": "HAZARA AI development conversation; candidate example, not independent evaluation",
+    "region": "نامشخص",
+    "license": "unknown",
+    "reviewed": false,
+    "reviewer": ""
+  },
+  {
+    "source": "مه قد تو موروم",
+    "target": "من همراه تو می‌روم",
+    "reference": "HAZARA AI development conversation; candidate example, not independent evaluation",
+    "region": "نامشخص",
+    "license": "unknown",
+    "reviewed": false,
+    "reviewer": ""
+  },
+  {
+    "source": "تو فردا موری",
+    "target": "تو فردا می‌روی",
+    "reference": "HAZARA AI development conversation; candidate example, not independent evaluation",
+    "region": "نامشخص",
+    "license": "unknown",
+    "reviewed": false,
+    "reviewer": ""
+  },
+  {
+    "source": "مه گشنه استوم",
+    "target": "من گرسنه هستم",
+    "reference": "HAZARA AI development conversation; candidate example, not independent evaluation",
+    "region": "نامشخص",
+    "license": "unknown",
+    "reviewed": false,
+    "reviewer": ""
+  },
+  {
+    "source": "مه گشنه استوم، تو نان خوردی؟",
+    "target": "من گرسنه هستم، تو نان خوردی؟",
+    "reference": "HAZARA AI development conversation; candidate example, not independent evaluation",
+    "region": "نامشخص",
+    "license": "unknown",
+    "reviewed": false,
+    "reviewer": ""
+  }
+]
