@@ -1,0 +1,144 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HAZARA AI — آزمایش مدل محلی</title><style>body{font:16px/1.8 system-ui;background:#f5f3ef;color:#173c35;margin:20px}main{max-width:680px;margin:auto}button,textarea,select{font:inherit;padding:12px;border:1px solid #9bb5ac;border-radius:10px}button{background:#14534c;color:white}button:disabled{opacity:.5}textarea{width:100%;box-sizing:border-box}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:white;padding:15px;border-radius:12px}progress{width:100%}</style><main><h1 dir="ltr">HAZARA AI v2.2 Evidence-aware Language Engine</h1><p>آزمایش مدل قوی‌تر و بازیابی نمونه‌های هزارگی؛ نمونه‌ها هنوز تأیید علمی نشده‌اند.</p><p>مدل 1.5B پیش‌فرض است؛ Qwen3 آزمایشی است و پاسخ آن پیش از نمایش بررسی می‌شود. مدل‌های بزرگ‌تر ممکن است مرورگر را متوقف کنند. حافظه زمینه قابل انتخاب است؛ آزمایش سلامت پیش از گفتگو انجام می‌شود. دانلود اولیه ممکن است صدها مگابایت یا بیشتر باشد؛ از Wi-Fi استفاده کنید. پاسخ‌ها ممکن است اشتباه باشند.</p><a href="./">بازگشت به بخش پژوهش</a><label>مدل <select id="size"><option value="1.5B">Qwen2.5 1.5B — اولویت بازیابی</option><option value="q3-1.7">Qwen3 1.7B — نسل جدید آزمایشی</option><option value="3B">Qwen2.5 3B — آزمایشی</option><option value="q3-4">Qwen3 4B — پرمصرف، آزمایشی</option></select></label><label>دقت محاسبات (وزن ۴ بیتی) <select id="precision"><option value="f16">FP16</option><option value="f32" selected>FP32 (در صورت وجود)</option></select></label><label>حافظه زمینه <select id="ctx"><option value="512">512</option><option value="1024">1024</option><option value="2048">2048</option></select></label><pre id="diag" dir="ltr"></pre><p id="previous" role="status"></p><p id="status" role="status">برای شروع، سازگاری دستگاه را بررسی کنید.</p><button id="auto">عیب‌یابی و ترمیم خودکار</button> <button id="check">بررسی سازگاری</button> <button id="load" disabled>دانلود و اجرای مدل</button><progress id="progress" max="1" value="0"></progress><p><textarea id="q" rows="3" maxlength="500" placeholder="یک پرسش آزمایشی بنویسید"></textarea></p><label>گونه منطقه‌ای <select id="region"><option>نامشخص</option><option>جاغوری</option><option>مالستان</option><option>دایکندی</option><option>بهسود</option><option>قره‌باغ</option><option>بامیان</option><option>ارزگان</option><option>ناور</option><option>لعل و سرجنگل</option><option>کویته پاکستان</option><option>مشهد ایران</option><option>سایر</option></select></label><p><button id="analyze">تحلیل بدون مدل</button> <button id="ask">ارسال پرسش</button> <button id="stop" disabled>توقف تولید</button></p><pre id="out" aria-live="polite"></pre><p><button id="suite">آزمون خودکار موتور زبان</button></p><pre id="suiteResult" aria-live="polite"></pre><h3>تحلیل مستقل واژگان</h3><pre id="analysis" aria-live="polite"></pre><pre id="evidence" aria-live="polite"></pre><details><summary>ثبت و مدیریت نمونه‌های پیشنهادی محلی</summary><p>نمونه‌ها فقط در مرورگر ذخیره می‌شوند، برای آموزش مدل ارسال نمی‌شوند و نیازمند بررسی هستند. منطقه انتخابی بالا برای نمونه ثبت می‌شود.</p><textarea id="phrase" maxlength="200" placeholder="عبارت هزارگی"></textarea><textarea id="meaning" maxlength="200" placeholder="معنی فارسی"></textarea><button id="save">ثبت نمونه پس از بررسی کاربر</button> <label>وارد کردن نمونه‌های JSON (پیشنهادی، نیازمند بررسی)<input type="file" id="importSamples" accept=".json,application/json"></label><button id="export">دریافت نسخه JSON</button> <button id="erase">حذف نمونه‌های شخصی</button><p id="note" role="status"></p></details><p>پرسش‌ها به سرویس مدل ابری ارسال نمی‌شوند؛ کتابخانه و فایل‌های مدل از اینترنت دریافت می‌شوند. اجرای آفلاین هنوز تأیید نشده است.</p></main><script type="module">
+function health(raw,expected){const t=raw.replace(/<think>[\s\S]*?<\/think>/gi,'').normalize('NFKC').trim();if(!t||/<\/?think>/i.test(t)||/[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hebrew}]/u.test(t))return false;const words=t.toLowerCase().match(/\p{L}+/gu)||[];if(!words.length||words.length>40)return false;if(words.length>=5&&new Set(words).size/words.length<0.45)return false;return expected==='Hello'?/^(?:["“]\s*)?hello\b/i.test(t)&&!/\p{Script=Arabic}/u.test(t):/^(?:["“]\s*)?سلام(?:[\s!،.؟»]|$)/u.test(t)&&words.filter(w=>/\p{Script=Arabic}/u.test(w)).length/words.length>=0.8;}
+const $=id=>document.getElementById(id);let engine,adapter,busy=false,stopped=false;const log=t=>{$('diag').textContent+=t+'\n'};const status=t=>$('status').textContent=t;
+const key='hazara-v22-load';function checkpoint(t){status(t);try{localStorage.setItem(key,t)}catch{}}try{const prev=localStorage.getItem(key);if(prev)$('previous').textContent='آخرین مرحله ثبت‌شده: '+prev}catch{}
+window.addEventListener('unhandledrejection',e=>checkpoint('خطای پردازش: '+String(e.reason)));
+
+const norm=s=>s.normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u0640]/g,' ').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+const seed=[{phrase:'میایم',meaning:'می‌آیم',region:'نامشخص'},{phrase:'مه امروز خانه موروم',meaning:'من امروز به خانه می‌روم',region:'نامشخص'},{phrase:'مه',meaning:'من',region:'نامشخص'},{phrase:'موری',meaning:'می‌روی',region:'نامشخص'},{phrase:'موروم',meaning:'می‌روم',region:'نامشخص'},{phrase:'قد',meaning:'با / همراه',region:'نامشخص'},{phrase:'مه ام',meaning:'من هم',region:'نامشخص'}].map(x=>({...x,origin:'پیشنهاد اولیه گفتگو؛ تأیید مستقل نشده'}));
+seed.push(...[{phrase:'گشنه',meaning:'گرسنه'},{phrase:'استوم',meaning:'هستم'}].map(x=>({...x,region:'نامشخص',origin:'اصلاح پیشنهادی آزمایش نسخه ۲.۱؛ نیازمند بررسی گویشور'})));
+let personal=[];const sampleKey='hazara-v09-personal';
+try{const x=JSON.parse(localStorage.getItem(sampleKey)||'[]');if(Array.isArray(x))personal=x.filter(y=>y&&typeof y.phrase==='string'&&typeof y.meaning==='string'&&typeof y.region==='string').slice(0,200)}catch{}
+function retrieve(q,region){const n=' '+norm(q)+' ';return [...personal,...seed].filter(x=>norm(x.phrase)&&n.includes(' '+norm(x.phrase)+' ')&&(region==='نامشخص'||x.region==='نامشخص'||x.region===region)).sort((a,b)=>norm(b.phrase).length-norm(a.phrase).length).slice(0,5)}
+function mergeSamples(existing,incoming){
+ if(!Array.isArray(incoming)||incoming.length>200)throw Error('ساختار یا تعداد نمونه‌ها نامعتبر است');
+ const result=existing.slice();const keys=new Set(result.map(x=>JSON.stringify([norm(x.phrase),norm(x.meaning),x.region])));
+ for(const x of incoming){
+ if(!x||typeof x.phrase!=='string'||typeof x.meaning!=='string'||typeof x.region!=='string'||x.phrase.length>200||x.meaning.length>200||x.region.length>60||!norm(x.phrase)||!norm(x.meaning))throw Error('نمونه نامعتبر؛ هیچ داده‌ای وارد نشد');
+ const k=JSON.stringify([norm(x.phrase),norm(x.meaning),x.region]);if(keys.has(k))continue;
+ if(result.length>=200)throw Error('ظرفیت بانک محلی کافی نیست');
+ result.push({phrase:x.phrase.trim(),meaning:x.meaning.trim(),region:x.region,origin:'نمونه واردشده؛ تأیید علمی نشده'});keys.add(k);
+ }return result;
+}
+$('importSamples').onchange=async()=>{const input=$('importSamples');try{const f=input.files[0];if(!f)return;if(f.size>200000)throw Error('فایل بیش از حد بزرگ است');const next=mergeSamples(personal,JSON.parse(await f.text()));const added=next.length-personal.length;if(!confirm(added+' نمونه پیشنهادی وارد شود؟'))return;localStorage.setItem(sampleKey,JSON.stringify(next));personal=next;$('note').textContent=added+' نمونه جدید ثبت شد.';}catch(e){$('note').textContent='خطای ورود: '+e.message;}finally{input.value='';}};
+function save(){try{localStorage.setItem(sampleKey,JSON.stringify(personal));return true}catch{return false}}
+$('save').onclick=()=>{const phrase=$('phrase').value.trim(),meaning=$('meaning').value.trim();if(!norm(phrase)||!meaning){$('note').textContent='هر دو کادر را پر کنید.';return}if(personal.length>=200){$('note').textContent='ظرفیت ۲۰۰ نمونه تکمیل است.';return}personal.push({phrase,meaning,region:$('region').value,origin:'نمونه ثبت‌شده توسط کاربر؛ تأیید علمی نشده'});$('note').textContent=save()?'نمونه محلی ثبت شد.':'نمونه فقط در حافظه همین صفحه ثبت شد.';$('phrase').value='';$('meaning').value=''};
+$('erase').onclick=()=>{if(!confirm('نمونه‌های شخصی حذف شوند؟'))return;personal=[];try{localStorage.removeItem(sampleKey);$('note').textContent='نمونه‌های شخصی حذف شدند.'}catch{$('note').textContent='حذف دائمی تأیید نشد.'}};
+$('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(personal,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='hazara-personal-samples.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+
+
+
+function splitQuestion(q){
+ const patterns=[/^(.*?)\s*(?:[.!؟?]\s*)?(?:این\s*)?(?:جمله|عبارت|متن)\s*را\s*به\s*فارسی(?:\s*معیار)?\s*ترجمه\s*کن[.!؟?]*$/su,/^(.*?)\s*(?:[.!؟?]\s*)?(?:معنی|معنا|ترجمه)\s*(?:این\s*)?(?:جمله|عبارت|متن)?\s*(?:به\s+فارسی(?:\s+معیار)?)?\s*(?:چیست|چیه|کن|را بگو|را بنویس)[؟?]?\s*$/su];
+ for(const p of patterns){const m=q.match(p);if(m&&m[1].trim())return {source:m[1].trim(),translation:true};}
+ return {source:q.trim(),translation:false};
+}
+function assess(raw,reason){const t=raw.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();if(!validOutput(t)||reason==='length')return null;const lines=t.split(/\n+/).map(x=>x.trim()).filter(Boolean);const normalized=lines.map(norm).filter(Boolean);if(new Set(normalized).size!==normalized.length)return null;const words=norm(t).split(' ');for(let n=3;n<=Math.min(12,Math.floor(words.length/2));n++){const seen=new Set();for(let i=0;i<=words.length-n;i++){const k=words.slice(i,i+n).join(' ');if(seen.has(k)&&n>=5)return null;seen.add(k);}}return t;}
+
+function translationGuard(answer,diagnostic){
+ if(!lexicalCheck(answer,diagnostic.matched))return false;
+ const a=' '+norm(answer)+' ';
+ if(diagnostic.matched.some(x=>x.kind==='matched'&&!x.meaning.split('/').some(y=>norm(y)===norm(x.original))&&a.includes(' '+norm(x.original)+' ')))return false;
+ if(/(?:ترجمه کنید|ترجمه کنم|معنی این جمله|می خواهید که|می‌خواهید که|نامطمئنم)/u.test(answer))return false;
+ return true;
+}
+function lexicalCheck(answer,matched){
+ const text=' '+norm(answer)+' ';
+ return matched.filter(x=>x.kind==='matched').every(x=>x.meaning.split('/').some(y=>text.includes(' '+norm(y)+' ')));
+}
+function draftFromUnits(units){
+ if(units.some(x=>x.kind==='ambiguous'))return null;
+ const known=new Set(['تو','کجا','من','هم','امروز','خانه','میایم','می‌آیم','می آیم','فردا','دیروز','ما','شما','او','چرا','کی','چه','این','آن','نان','خوردی','آب','خوردم','خوردیم']);
+ if(units.some(x=>x.kind==='unknown'&&!known.has(x.original)))return null;
+ if(!units.some(x=>x.kind==='matched'))return null;
+ if(units.some(x=>x.meaning.includes('/')&&x.meaning!=='با / همراه'))return null;
+ return units.map(x=>x.meaning==='با / همراه'?'همراه':x.meaning==='میایم'?'می‌آیم':x.meaning).join(' ').replace(/\s+([؟،.!?])/g,'$1');
+}
+function analyze(q,region,entries){
+ const cleaned=splitQuestion(q).source;
+ const parts=cleaned.normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').match(/[\p{L}\p{M}\u200c]+|[^\p{L}\p{M}\u200c\s]+/gu)||[];
+ const rules=entries.filter(x=>x.region==='نامشخص'||region==='نامشخص'||region===x.region).map(x=>({...x,tokens:norm(x.phrase).split(' ')})).filter(x=>x.tokens[0]).sort((a,b)=>b.tokens.length-a.tokens.length);
+ const units=[];for(let i=0;i<parts.length;){const token=norm(parts[i]);if(!token){units.push({original:parts[i],meaning:parts[i],kind:'punct'});i++;continue;}
+ const matches=rules.filter(x=>x.tokens.every((t,j)=>i+j<parts.length&&norm(parts[i+j])===t));const best=matches[0];if(best){const alternatives=[...new Set(matches.filter(x=>x.tokens.length===best.tokens.length).map(x=>x.meaning))];units.push({original:parts.slice(i,i+best.tokens.length).join(' '),meaning:alternatives.join(' / '),kind:alternatives.length>1?'ambiguous':'matched'});i+=best.tokens.length;}else{units.push({original:parts[i],meaning:parts[i],kind:'unknown'});i++;}}
+ return units;
+}
+function runSuite(){
+ const cases=[
+ ['تو کجا موری؟ مه ام قد تو میایم. معنی این جمله به فارسی معیار چیست؟','تو کجا می‌روی؟ من هم همراه تو می‌آیم'],
+ ['مه فردا موروم. ترجمه کن','من فردا می‌روم'],
+ ['مه قد تو موروم. ترجمه کن','من همراه تو می‌روم'],
+ ['تو فردا موری. ترجمه کن','تو فردا می‌روی'],
+ ['مه ناشناخته موروم. ترجمه کن',null]
+ ];
+ const rows=cases.map(([q,expected])=>{const actual=draftFromUnits(analyze(q,'نامشخص',seed));return {q,actual,ok:splitQuestion(q).translation&&actual===expected};});
+ const ambiguous=draftFromUnits(analyze('مه','نامشخص',[...seed,{phrase:'مه',meaning:'ماه',region:'نامشخص'}]))===null;
+ return {rows,ambiguous,lexical:lexicalCheck('من همراه تو می‌روم',[{kind:'matched',meaning:'با / همراه'}])&&!lexicalCheck('من تنها می‌روم',[{kind:'matched',meaning:'با / همراه'}])};
+}
+function extendedSuite(){
+ const base=runSuite();
+ const cases=[
+ ['مه گشنه استوم، تو نان خوردی؟ معنی این جمله به فارسی معیار چیست؟','من گرسنه هستم، تو نان خوردی'],
+ ['مه گشنه استوم. ترجمه کن','من گرسنه هستم'],
+ ['مه گشنه استوم، تو کجا موری؟ ترجمه کن','من گرسنه هستم، تو کجا می‌روی'],
+ ['مه گشنه واژهناآشنا. ترجمه کن',null]
+ ];
+ const rows=cases.map(([q,expected])=>{const actual=draftFromUnits(analyze(q,'نامشخص',seed));return {q,actual,ok:splitQuestion(q).translation&&actual===expected};});
+ const d={matched:[{kind:'matched',original:'استوم',meaning:'هستم'}]};
+ return {...base,rows:[...base.rows,...rows],guard:translationGuard('من گرسنه هستم',d)&&!translationGuard('من استوم هستم',d)&&!translationGuard('من هستم، ترجمه کنید',d)};
+}
+function report(q){const units=analyze(q,$('region').value,[...personal,...seed]);const unknown=units.filter(x=>x.kind==='unknown').map(x=>x.original);const amb=units.filter(x=>x.kind==='ambiguous').map(x=>x.original);const matched=units.filter(x=>x.kind==='matched'||x.kind==='ambiguous');const literal=units.map(x=>x.meaning).join(' ').replace(/\s+([؟،.!?])/g,'$1');$('analysis').textContent='بازنویسی واژه‌به‌واژه (نه ترجمه تأییدشده): '+literal+'\nواژه‌های بازیابی‌شده: '+matched.map(x=>x.original+' ← '+x.meaning).join('؛ ')+'\nواژه‌های بدون شاهد: '+(unknown.join('، ')||'ندارد')+'\nابهام: '+(amb.join('، ')||'در نمونه‌های موجود مشاهده نشد')+'\nنمونه‌ها هنوز تأیید علمی نشده‌اند.';return {literal,unknown,amb,matched,draft:draftFromUnits(units)};}
+$('suite').onclick=()=>{const r=extendedSuite();$('suiteResult').textContent=r.rows.map(x=>(x.ok?'PASS':'FAIL')+' | '+x.q+'\n'+(x.actual||'امتناع از بازنویسی')).join('\n')+'\nابهام: '+(r.ambiguous?'PASS':'FAIL')+'\nسازگاری واژگانی: '+(r.lexical?'PASS':'FAIL')+'\nکنترل خروجی: '+(r.guard?'PASS':'FAIL')+'\nاین آزمون‌ها فقط قواعد نرم‌افزار را بررسی می‌کنند، نه تسلط زبانی.';};
+$('analyze').onclick=()=>{const q=$('q').value.trim();if(q)report(q)};
+
+$('check').onclick=async()=>{if(busy||engine)return;try{if(!navigator.gpu)throw Error('WebGPU در این مرورگر در دسترس نیست');adapter=await navigator.gpu.requestAdapter();if(!adapter)throw Error('شتاب‌دهنده پیدا نشد');log('WebGPU features: '+Array.from(adapter.features).join(', '));log('maxBufferSize: '+adapter.limits.maxBufferSize+'; maxStorageBufferBindingSize: '+adapter.limits.maxStorageBufferBindingSize);status('WebGPU در دسترس است؛ سازگاری کامل هنوز تأیید نشده.');$('load').disabled=false}catch(e){status(e.message)}};
+$('load').onclick=async()=>{if(busy||engine)return;busy=true;$('load').disabled=true;$('check').disabled=true;try{$('size').disabled=true;$('precision').disabled=true;$('ctx').disabled=true;$('diag').textContent='';log('WebLLM 0.2.79; context: '+$('ctx').value);checkpoint('دریافت کتابخانه: '+$('size').value);const lib=await import('https://esm.run/@mlc-ai/web-llm@0.2.79');const size=$('size').value;const prefix=size==='q3-1.7'?'Qwen3-1.7B':size==='q3-4'?'Qwen3-4B':'Qwen2.5-'+size+'-Instruct';const candidates=[prefix+'-q4'+$('precision').value+'_1-MLC'];log('Requested: '+candidates[0]);log('Available: '+lib.prebuiltAppConfig.model_list.filter(r=>r.model_id.startsWith(prefix)).map(r=>r.model_id).join(', '));const record=candidates.map(id=>lib.prebuiltAppConfig.model_list.find(r=>r.model_id===id)).find(r=>r&&(!r.required_features||r.required_features.every(f=>adapter.features.has(f))));if(!record)throw Error('مدل سازگار در فهرست کتابخانه یافت نشد');log('Model: '+record.model+'\nLibrary: '+record.model_lib);checkpoint('آماده‌سازی موتور: '+record.model_id);engine=await lib.CreateMLCEngine(record.model_id,{initProgressCallback:p=>{checkpoint(p.text);$('progress').value=p.progress||0}},{context_window_size:Number($('ctx').value)});checkpoint('آزمایش سلامت: '+record.model_id);let passed=true;for(const [prompt,expected] of [['Greet me briefly in English. Start with Hello.','Hello'],['به فارسی کوتاه سلام کن. با سلام شروع کن.','سلام']]){checkpoint('آزمایش سلامت: '+expected);const test=await engine.chat.completions.create({messages:[{role:'user',content:prompt}],temperature:0,max_tokens:32,stream:false,...(size.startsWith('q3-')?{extra_body:{enable_thinking:false}}:{})});const raw=test.choices[0]?.message?.content||'';const clean=raw.replace(/<think>[\s\S]*?<\/think>/g,'').trim();const ok=health(raw,expected);log('Self-test '+expected+': '+JSON.stringify(raw)+' | '+(ok?'PASS':'FAIL'));passed=passed&&ok;}if(!passed)throw Error('آزمایش سلامت تولید متن ناموفق بود');checkpoint('مدل بارگذاری شد و آزمایش اولیه انگلیسی و فارسی موفق بود؛ هزارگی هنوز تأیید نشده: '+record.model_id);$('ask').disabled=false}catch(e){log('Load/test error: '+String(e));try{await engine?.unload()}catch{}engine=undefined;checkpoint('خطای بارگذاری: '+e.message);$('size').disabled=false;$('precision').disabled=false;$('ctx').disabled=false;$('load').disabled=false;$('check').disabled=false}finally{busy=false}};
+$('ask').onclick=async()=>{const q=$('q').value.trim();if(!q||busy)return;busy=true;stopped=false;$('ask').disabled=true;$('stop').disabled=false;$('out').textContent='';try{const task=splitQuestion(q);const diagnostic=report(q);const hits=retrieve(task.source,$('region').value);$('evidence').textContent=hits.length?'نمونه‌های پیشنهادی (تأیید نشده):\n'+hits.map(x=>x.phrase+' = '+x.meaning+' | '+x.region+' | '+x.origin).join('\n'):'نمونه مرتبط یافت نشد.';if(task.translation&&diagnostic.draft){$('out').textContent='بازنویسی پیشنهادی موتور مستقل (تأیید علمی نشده):\n'+diagnostic.draft;return;}if(!engine){$('out').textContent='مدل فعال نیست؛ تحلیل مستقل در پایین نمایش داده شده است.';return;}const context=hits.map(x=>x.phrase+' = '+x.meaning).join('؛ ');let answer=null;let failures=[];for(let attempt=0;attempt<3&&!stopped;attempt++){ $('out').textContent=attempt?'بازآزمایی پاسخ نامعتبر…':'در حال تولید پاسخ…';const messages=[{role:'system',content:task.translation?'فقط یک ترجمه روان فارسی معیار بنویس. توضیح، شماره‌گذاری و تکرار ممنوع. اگر نامطمئن هستی بگو نامطمئنم. نمونه‌ها قطعی نیستند.':'به فارسی کوتاه و روشن پاسخ بده. اگر نمی‌دانی بگو نمی‌دانم. نمونه‌ها قطعی نیستند.'},{role:'user',content:'منطقه: '+$('region').value+'\nنمونه‌های پیشنهادی: '+context+'\n'+(task.translation?'بازنویسی پیشنهادی: '+diagnostic.literal+'\n':'')+(task.translation?'متن برای ترجمه: ':'پرسش: ')+task.source}];const chunks=await engine.chat.completions.create({messages,temperature:attempt===2?0.4:attempt?0.2:0,frequency_penalty:0.2,presence_penalty:0,max_tokens:task.translation?96:128,stream:true,...($('size').value.startsWith('q3-')?{extra_body:{enable_thinking:false}}:{})});let raw='',reason=null;for await(const chunk of chunks){raw+=chunk.choices[0]?.delta?.content||'';reason=chunk.choices[0]?.finish_reason||reason;if(stopped)break;}if(!stopped)answer=assess(raw,reason);if(answer&&task.translation&&!lexicalCheck(answer,diagnostic.matched)){log('Lexical consistency check failed');answer=null;}if(answer)break;failures.push('تلاش '+(attempt+1)+': '+(reason||'پاسخ نامعتبر'));} $('out').textContent=stopped?'تولید متوقف شد.':answer?'پاسخ آزمایشی مدل، تأیید نشده:\n'+answer:task.translation&&diagnostic.draft?'بازنویسی پیشنهادی موتور مستقل (تأیید علمی نشده):\n'+diagnostic.draft:'پاسخ معتبر و کامل تولید نشد؛ تحلیل واژگان را ببینید.';if(failures.length)log(failures.join('\n'));if(answer&&task.translation){$('note').textContent='پاسخ مدل خودکار وارد بانک نمونه نمی‌شود؛ فقط اصلاح بررسی‌شده را دستی ثبت کنید.';}}catch(e){$('out').textContent='خطا: '+e.message}finally{busy=false;$('ask').disabled=false;$('stop').disabled=true}};
+function validOutput(t){const letters=t.match(/\p{L}/gu)||[];const arabic=t.match(/\p{Script=Arabic}/gu)||[];const foreign=t.match(/[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hebrew}]/gu)||[];return letters.length>=3&&arabic.length/letters.length>=0.65&&foreign.length===0&&!/<\/?think>/i.test(t)&&!/(.{8,60})\1\1/u.test(t);}
+$('stop').onclick=()=>{stopped=true;engine?.interruptGenerate();};
+
+const recoveryKey='hazara-v22-recovery';
+function readRecovery(){try{return JSON.parse(localStorage.getItem(recoveryKey)||'null')}catch{return null}}
+function persistRecovery(r){localStorage.setItem(recoveryKey,JSON.stringify(r))}
+let recovery=readRecovery();
+if(recovery?.active){recovery.history.push('Interrupted: '+recovery.active);recovery.active=null;try{persistRecovery(recovery)}catch{}}
+if(recovery?.pending){$('diag').textContent=recovery.history.join('\n');status('آزمایش قبلی ناتمام است. برای ادامه دکمه ترمیم خودکار را بزنید.');$('auto').textContent='ادامه ترمیم خودکار';}
+$('auto').onclick=async()=>{
+ if(busy||engine)return;
+ if(!confirm('آزمایش خودکار ممکن است فایل مدل دیگری را دانلود کند و اینترنت و حافظه مصرف کند. ادامه؟'))return;
+ const auto=$('auto');auto.disabled=true;$('check').disabled=true;$('load').disabled=true;busy=true;
+ try{
+ if(!navigator.gpu)throw Error('WebGPU در دسترس نیست');
+ adapter=await navigator.gpu.requestAdapter();if(!adapter)throw Error('شتاب‌دهنده پیدا نشد');
+ const lib=await import('https://esm.run/@mlc-ai/web-llm@0.2.79');
+ if(!recovery?.pending){recovery={pending:true,active:null,history:[],attempted:[],plans:[['1.5B','f32',512],['1.5B','f16',512],[$('size').value,$('precision').value,Number($('ctx').value)]]};persistRecovery(recovery)}
+ const plans=recovery.plans;
+ const seen=new Set(recovery.attempted);$('diag').textContent=recovery.history.join('\n')+'\n';
+ for(const [size,precision,ctx] of plans){
+ const prefix=size==='q3-1.7'?'Qwen3-1.7B':size==='q3-4'?'Qwen3-4B':'Qwen2.5-'+size+'-Instruct';
+ const id=prefix+'-q4'+precision+'_1-MLC', signature=id+':'+ctx;
+ if(seen.has(signature))continue;seen.add(signature);recovery.attempted.push(signature);recovery.active=signature;persistRecovery(recovery);
+ const record=lib.prebuiltAppConfig.model_list.find(r=>r.model_id===id);
+ if(!record||record.required_features?.some(f=>!adapter.features.has(f))){log(signature+' SKIP: incompatible');recovery.history.push(signature+' SKIP');recovery.active=null;persistRecovery(recovery);continue;}
+ let candidate;
+ try{
+ checkpoint('آزمایش خودکار: '+signature);
+ candidate=await lib.CreateMLCEngine(id,{initProgressCallback:p=>{$('progress').value=p.progress||0;checkpoint(p.text)}},{context_window_size:ctx});
+ for(const [prompt,expected] of [['Greet me briefly in English. Start with Hello.','Hello'],['به فارسی کوتاه سلام کن. با سلام شروع کن.','سلام']]){
+ const res=await candidate.chat.completions.create({messages:[{role:'user',content:prompt}],temperature:0,max_tokens:32,stream:false,...(size.startsWith('q3-')?{extra_body:{enable_thinking:false}}:{})});
+ const raw=res.choices[0]?.message?.content||'';
+ const clean=raw.replace(/<think>[\s\S]*?<\/think>/g,'').trim().replace(/[.!،。؟]+$/u,'').trim();
+ log(signature+' '+expected+': '+JSON.stringify(raw));
+ if(!health(raw,expected))throw Error('آزمایش '+expected+' ناموفق');
+ }
+ recovery.history.push(signature+' PASS');recovery.pending=false;recovery.active=null;persistRecovery(recovery);engine=candidate;$('size').value=size;$('precision').value=precision;$('ctx').value=String(ctx);
+ for(const k of ['size','precision','ctx'])$(k).disabled=true;
+ $('ask').disabled=false;try{localStorage.setItem('hazara-v22-last-healthy',JSON.stringify({size,precision,ctx}))}catch{}
+ checkpoint('تنظیم موفق در آزمایش اولیه انگلیسی و فارسی (نه تأیید هزارگی): '+signature);return;
+ }catch(e){log(signature+' FAIL: '+String(e));recovery.history.push(signature+' FAIL: '+String(e));recovery.active=null;persistRecovery(recovery);if(candidate){try{await candidate.unload()}catch(err){log('Unload failed: '+String(err));throw Error('آزادسازی موتور ناموفق؛ صفحه را بازخوانی کنید')}}}
+ }
+ recovery.pending=false;recovery.active=null;persistRecovery(recovery);checkpoint('هیچ تنظیمی آزمایش سلامت را نگذرانده؛ تحلیل مستقل در دسترس است.');
+ }catch(e){checkpoint('خطای عیب‌یابی: '+String(e))}finally{busy=false;if(!engine){auto.disabled=false;$('check').disabled=false;$('load').disabled=!adapter}}
+};
+try{const h=JSON.parse(localStorage.getItem('hazara-v22-last-healthy')||localStorage.getItem('hazara-v21-last-healthy')||localStorage.getItem('hazara-v20-last-healthy')||localStorage.getItem('hazara-v19-last-healthy')||localStorage.getItem('hazara-v18-last-healthy')||'null');if(h){for(const [k,v] of [['size',h.size],['precision',h.precision],['ctx',String(h.ctx)]])if([...$(k).options].some(o=>o.value===v))$(k).value=v;}}catch{}
+if(recovery?.pending){$('auto').textContent='ادامه ترمیم خودکار';}
+</script></html>
