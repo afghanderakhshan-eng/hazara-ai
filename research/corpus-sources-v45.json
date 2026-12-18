@@ -1,0 +1,45 @@
+{
+  "version": "4.5-research-1",
+  "policy": "Metadata only; no training authorization inferred. Verify license and provenance before ingestion. Noncommercial datasets isolated from commercial pipeline.",
+  "sources": [
+    {
+      "id": "elkhani",
+      "url": "https://mozilladatacollective.com/datasets/cmmdtenxt0050mh0792d10knv",
+      "type": "literary corpus",
+      "reported_tokens": 513483,
+      "license": "CC-BY-NC-4.0",
+      "status": "discovered_not_downloaded",
+      "commercial": false
+    },
+    {
+      "id": "glottolog",
+      "url": "https://glottolog.org/resource/languoid/id/haza1239",
+      "type": "language metadata",
+      "license": "CC-BY-4.0",
+      "status": "reference_only"
+    },
+    {
+      "id": "iranica",
+      "url": "https://www.iranicaonline.org/articles/hazara-4/",
+      "type": "linguistic reference",
+      "license": "unverified",
+      "status": "reference_only"
+    },
+    {
+      "id": "asr",
+      "url": "https://mozilladatacollective.com/datasets/cmrtehynr008qmm07wfw4q0ec",
+      "type": "speech corpus",
+      "license": "MDC DLA-1.0",
+      "reported_clips": 3375,
+      "reported_price_usd": 2100,
+      "status": "not_purchased"
+    },
+    {
+      "id": "hazaragilanguage",
+      "url": "https://www.hazaragilanguage.com/en",
+      "type": "literature and culture",
+      "license": "unverified",
+      "status": "reference_only"
+    }
+  ]
+}
