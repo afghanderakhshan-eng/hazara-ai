@@ -1,0 +1,37 @@
+{
+  "language": "haz",
+  "glottocode": "haza1239",
+  "policy": "Metadata only. No automatic ingestion. Verify rights, provenance and human review before training. Keep evaluation data separate by source and speaker.",
+  "sources": [
+    {
+      "id": "living-dictionary",
+      "url": "https://livingdictionaries.app/hazaragi",
+      "type": "lexicon",
+      "reported_entries": 9000,
+      "license": "permission required",
+      "status": "metadata_only"
+    },
+    {
+      "id": "elkhani",
+      "url": "https://mozilladatacollective.com/datasets/cmmdtenxt0050mh0792d10knv",
+      "type": "monolingual",
+      "reported_tokens": 513483,
+      "license": "CC-BY-NC-4.0",
+      "status": "metadata_only"
+    },
+    {
+      "id": "malistani-gehring",
+      "url": "https://glottolog.org/resource/reference/id/97650",
+      "type": "dictionary",
+      "license": "unknown",
+      "status": "metadata_only"
+    },
+    {
+      "id": "verb-research",
+      "url": "https://web.stanford.edu/group/cslipublications/cslipublications/LFG/LFG-2019/lfg2019-bbd.pdf",
+      "type": "grammar",
+      "license": "unknown",
+      "status": "metadata_only"
+    }
+  ]
+}
