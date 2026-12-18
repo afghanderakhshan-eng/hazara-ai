@@ -1,0 +1,19 @@
+name: Corpus regression
+on:
+  push:
+    paths:
+      - 'research/**'
+      - '.github/workflows/corpus-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run synthetic pipeline regression
+        run: python3 research/test_pipeline.py -v
