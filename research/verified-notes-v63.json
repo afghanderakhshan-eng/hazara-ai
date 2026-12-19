@@ -1,0 +1,45 @@
+{
+  "version": "6.3",
+  "status": "research notes; not training data",
+  "sources": [
+    {
+      "id": "hasti2024",
+      "url": "https://doi.org/10.47760/cognizance.2024.v04i08.018",
+      "author": "Mohammad Kazem Hasti",
+      "year": 2024,
+      "license": "All rights reserved; reference only",
+      "notes": [
+        {
+          "topic": "morphology",
+          "claim": "The abstract reports 14 prefixes and 48 suffixes.",
+          "review": "source-reported; independent linguistic review pending"
+        },
+        {
+          "topic": "quality",
+          "claim": "The paper contains inconsistent counts of shared and distinctive suffixes; do not automatically promote these counts to rules.",
+          "review": "needs reconciliation"
+        }
+      ]
+    },
+    {
+      "id": "kieffer2003",
+      "url": "https://www.iranicaonline.org/articles/hazara-4/",
+      "author": "Charles M. Kieffer",
+      "year": 2003,
+      "license": "reuse permission not verified; reference only",
+      "notes": [
+        {
+          "topic": "phonology",
+          "claim": "Retroflex consonants and regional pronunciation variation are documented.",
+          "review": "source-reported"
+        },
+        {
+          "topic": "orthography",
+          "claim": "Preserve original characters and distinguish transliteration from phonological equivalence.",
+          "review": "engineering recommendation"
+        }
+      ]
+    }
+  ],
+  "trainingAllowed": false
+}
